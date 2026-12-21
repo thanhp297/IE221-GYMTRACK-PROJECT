@@ -1,0 +1,10 @@
+-- Thịnh phụ trách thiết kế lược đồ SQLite.
+-- TODO Đối chiếu bảy bảng với docs/DATABASE.md và thống nhất với Thành.
+-- tai_khoan         Tài khoản và vai trò
+-- hoi_vien          Hồ sơ hội viên
+-- goi_tap           Danh mục gói tập
+-- dang_ky_goi_tap   Thời hạn sử dụng từng gói đã mua
+-- thanh_toan        Phiếu thu khi mua hoặc gia hạn
+-- check_in          Lịch sử vào tập
+-- bao_luu           Yêu cầu nghỉ và kết quả xét duyệt
+-- TODO Xác định khóa chính, khóa ngoại, tính duy nhất và các ràng buộc dữ liệu.

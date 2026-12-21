@@ -1,0 +1,28 @@
+# Môi trường Python và bộ nhớ đệm
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Dữ liệu SQLite trên máy cá nhân
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Thông tin cấu hình riêng
+.env
+.env.*
+!.env.example
+*.postman_environment.json
+
+# Trình soạn thảo và hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
