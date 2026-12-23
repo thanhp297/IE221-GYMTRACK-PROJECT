@@ -4,7 +4,7 @@
 
 Bạn phụ trách nhánh `thinh/quan-tri`. Mục tiêu là cung cấp kết nối và danh tính cho hai nhánh, bảo đảm mỗi lần bán hoặc gia hạn có chứng từ tương ứng và báo cáo phản ánh đúng số tiền đã thu.
 
-> Đây là hướng dẫn triển khai sau khi nhóm duyệt thiết kế. Hiện chưa có SQLite, tài khoản mẫu hay API nghiệp vụ. Chỉ có thể gọi `GET /`.
+> SQLite, phân quyền và 12 API quản trị đã có mã và kiểm thử riêng. Các API chỉ gọi được từ máy chủ sau khi Thành ghép router vào `app/main.py`, xem [phần bàn giao](#bàn-giao-cho-thành).
 
 ## Bắt đầu độc lập
 
@@ -92,13 +92,69 @@ Cột đầu dẫn đến hợp đồng chi tiết. Tham số kỳ của K01 và
 5. Lấy K01 của kỳ thử trước và sau giao dịch. Chênh lệch phải bằng tổng phiếu mới trong kỳ. Gọi K02 với khoảng có chứa ngày cuối của một gói thử. Nhờ Thành duyệt đơn đủ để đẩy hạn ra ngoài khoảng, sau đó đối chiếu lại K02 và K01.
 6. Chuyển cho Thành mã API, dữ liệu mẫu, quyền, mã HTTP, kết quả mong đợi và điều kiện cần tạo trước. Bỏ giá trị token, mật khẩu và đường dẫn máy cá nhân khỏi nội dung chia sẻ.
 
+## Bàn giao cho Thành
+
+**Ghép vào `app/main.py`** — tạo bảng khi khởi động, bật định dạng lỗi chung và đăng ký ba router.
+
+```python
+from contextlib import asynccontextmanager
+
+from app.database.connection import khoi_tao_csdl
+from app.routers import auth, goi_tap, thong_ke
+from app.utils.loi import dang_ky_xu_ly_loi
+
+
+@asynccontextmanager
+async def vong_doi(_: FastAPI):
+    khoi_tao_csdl()
+    yield
+
+
+app = FastAPI(..., lifespan=vong_doi)  # Giữ title, description, version hiện có.
+dang_ky_xu_ly_loi(app)
+app.include_router(auth.router)
+app.include_router(goi_tap.router)
+app.include_router(thong_ke.router)
+```
+
+**Dùng trong router và service của Thành**
+
+| Cần | Cách gọi |
+|---|---|
+| Kết nối theo yêu cầu | Tham số `ket_noi: KetNoi`, nhập từ `app.routers.auth`. Tự mở và đóng. |
+| Phân quyền | Tham số `admin: Admin` hoặc `member: Member`. Có `tai_khoan_id`, `vai_tro`, `hoi_vien_id`. Tự trả 401, 403 và 404 khi Member thiếu hồ sơ. |
+| Ghi dữ liệu | `with giao_dich(ket_noi):`, tự hoàn tác khi có lỗi. Không lồng hai `giao_dich`. |
+| Báo lỗi | `raise LoiNghiepVu(409, "TRUNG_LUOT", "Bạn đã check-in hôm nay.")` từ `app.utils.loi`. |
+| Ngày giờ Việt Nam | `thoi_gian.hom_nay()` và `thoi_gian.bay_gio()` từ `app.utils`. |
+| Gói còn hạn (H06, C01, B01) | `goi_tap_service.lay_dang_ky_con_han(ket_noi, hoi_vien_id)`, trả `None` nếu không có. |
+| Cộng ngày bù (B03) | `goi_tap_service.cong_ngay_dang_ky(ket_noi, dang_ky_id, so_ngay)`, gọi trong `giao_dich` đang đổi trạng thái đơn. |
+
+**Tạo Admin và chạy kiểm thử**
+
+```powershell
+.\.venv\Scripts\python.exe -m app.database.tao_admin quanly
+.\.venv\Scripts\python.exe -m pytest tests/test_thinh.py
+```
+
+Dữ liệu nằm ở `gymtrack.db` tại thư mục gốc. Đặt biến `GYMTRACK_DB` để dùng tệp khác. Phiên đăng nhập kéo dài 8 giờ. Tiền tối đa 1.000 tỷ VND cho mỗi gói.
+
+**Mã lỗi quản trị**
+
+| HTTP | `ma_loi` |
+|---|---|
+| 401 | `CAN_DANG_NHAP`, `SAI_DANG_NHAP` |
+| 403 | `SAI_QUYEN` |
+| 404 | `KHONG_CO_HO_SO`, `KHONG_CO_HOI_VIEN`, `KHONG_CO_GOI`, `KHONG_CO_DANG_KY`, `KHONG_CO_PHIEU` |
+| 409 | `TRUNG_TEN_DANG_NHAP`, `TRUNG_TEN_GOI`, `GOI_DA_BAN`, `HOI_VIEN_TAM_KHOA`, `CON_GOI`, `GOI_HET_HAN`, `TRUNG_PHIEU`, `SAI_SO_TIEN` |
+| 422, 500 | `SAI_DU_LIEU`, `LOI_HE_THONG` |
+
 ## Checklist cá nhân
 
 - [ ] Chốt bảy bảng và các trường giao tiếp với Thành.
-- [ ] Hoàn thành kết nối, khóa, ràng buộc, dữ liệu thử và kiểm tra hoàn tác.
-- [ ] Hoàn thành T01–T02, xác thực và phân quyền.
-- [ ] Hoàn thành G01–G05 và bảo vệ gói đã bán.
-- [ ] Hoàn thành D01–D03, đối chiếu phiếu và hạn gói.
+- [x] Hoàn thành kết nối, khóa, ràng buộc, dữ liệu thử và kiểm tra hoàn tác.
+- [x] Hoàn thành T01–T02, xác thực và phân quyền.
+- [x] Hoàn thành G01–G05 và bảo vệ gói đã bán.
+- [x] Hoàn thành D01–D03, đối chiếu phiếu và hạn gói.
 - [ ] Hoàn thành K01–K02, kiểm tra sau gia hạn và bảo lưu.
 - [ ] Viết kiểm thử trong `tests/test_thinh.py`, gửi ca Postman và review phần Thành.
 - [ ] Cập nhật ERD, viết phần báo cáo cá nhân, tổng hợp slide và tập demo.
