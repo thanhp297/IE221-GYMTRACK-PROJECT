@@ -14,6 +14,7 @@ class KiemThuHoiVien(unittest.TestCase):
     def setUp(self):
         # Mỗi bài thử có dữ liệu riêng. Các bảng này chỉ dùng cho kiểm thử.
         self.db = sqlite3.connect(":memory:")
+        self.db.row_factory = sqlite3.Row  # Cùng cách đọc dòng với kết nối của Thịnh.
         self.addCleanup(self.db.close)
         self.db.executescript("""
             CREATE TABLE hoi_vien (

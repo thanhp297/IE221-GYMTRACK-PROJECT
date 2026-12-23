@@ -1,18 +1,24 @@
-"""Bài 3 · Xử lý hồ sơ hội viên và gói hiện tại (H01–H06)."""
+"""Xử lý hồ sơ hội viên và gói hiện tại (H01–H06)."""
 
 import sqlite3
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
+
+from app.database.connection import giao_dich
 
 from app.models.hoi_vien import HoiVien
 from app.schemas.hoi_vien import CapNhatCaNhan, CapNhatHoiVien, HoSoHoiVien
+from app.services import goi_tap_service
+from app.utils.loi import LoiNghiepVu
 
 
-class KhongTimThayHoiVien(LookupError):
-    """Router có thể chuyển lỗi này thành HTTP 404."""
+class KhongTimThayHoiVien(LoiNghiepVu):
+    def __init__(self, thong_bao: str):
+        super().__init__(404, "KHONG_CO_HOI_VIEN", thong_bao)
 
 
-class SaiQuyen(PermissionError):
-    """Router có thể chuyển lỗi này thành HTTP 403."""
+class SaiQuyen(LoiNghiepVu):
+    def __init__(self, thong_bao: str):
+        super().__init__(403, "SAI_QUYEN", thong_bao)
 
 
 class HoiVienService:
@@ -83,7 +89,7 @@ class HoiVienService:
     def cap_nhat(self, hoi_vien_id: int, du_lieu: CapNhatHoiVien) -> HoSoHoiVien:
         """H03. Admin sửa ba trường, giữ nguyên tài khoản và lịch sử."""
         self._kiem_tra_quyen("admin")
-        with self.db:
+        with giao_dich(self.db):
             hoi_vien = self._tim_theo_id(hoi_vien_id)
             if du_lieu.trang_thai == "tam_khoa":
                 hoi_vien.tam_khoa()
@@ -106,7 +112,7 @@ class HoiVienService:
     def sua_ca_nhan(self, du_lieu: CapNhatCaNhan) -> HoSoHoiVien:
         """H05. Không ghi vào cột trạng thái, kể cả khi hội viên bị khóa."""
         self._kiem_tra_quyen("member")
-        with self.db:
+        with giao_dich(self.db):
             self._truy_van(
                 """UPDATE hoi_vien SET ho_ten = ?, so_dien_thoai = ?
                    WHERE tai_khoan_id = ?""",
@@ -117,27 +123,28 @@ class HoiVienService:
     def goi_hien_tai(self, *, hom_nay: date | None = None) -> dict:
         """H06. Router gọi không truyền ngày. Tham số ngày chỉ dùng để test."""
         hoi_vien = self._tim_ca_nhan()
-        if hom_nay is None:
-            gio_viet_nam = timezone(timedelta(hours=7))
-            hom_nay = datetime.now(gio_viet_nam).date()
-
-        # Ngày được lưu theo YYYY-MM-DD. BETWEEN tính cả hai ngày biên.
-        goi = self._truy_van(
-            """SELECT dk.id AS dang_ky_id, dk.hoi_vien_id, dk.goi_tap_id,
-                      dk.tu_ngay, dk.den_ngay, g.ten_goi
-               FROM dang_ky_goi_tap AS dk
-               JOIN goi_tap AS g ON g.id = dk.goi_tap_id
-               WHERE dk.hoi_vien_id = ? AND ? BETWEEN dk.tu_ngay AND dk.den_ngay
-               ORDER BY dk.tu_ngay DESC, dk.id DESC LIMIT 1""",
-            (hoi_vien.id, hom_nay.isoformat()),
-        ).fetchone()
-
-        if goi is None:
+        # Dùng cùng quy tắc ngày hết hạn với bộ phận bán gói.
+        dk = goi_tap_service.lay_dang_ky_con_han(self.db, hoi_vien.id, hom_nay)
+        if dk is None:
             return {"goi": None, "bao_luu": []}
 
+        dong = self._truy_van(
+            "SELECT ten_goi FROM goi_tap WHERE id = ?", (dk.goi_tap_id,)
+        ).fetchone()
+        if dong is None:
+            raise LoiNghiepVu(404, "KHONG_CO_GOI", "Không tìm thấy gói tập.")
+
+        goi = {
+            "dang_ky_id": dk.dang_ky_id,
+            "hoi_vien_id": dk.hoi_vien_id,
+            "goi_tap_id": dk.goi_tap_id,
+            "tu_ngay": dk.tu_ngay.isoformat(),
+            "den_ngay": dk.den_ngay.isoformat(),
+            "ten_goi": dong["ten_goi"],
+        }
         cac_don = self._truy_van(
             """SELECT id, dang_ky_id, tu_ngay, den_ngay, trang_thai
                FROM bao_luu WHERE dang_ky_id = ? ORDER BY id""",
             (goi["dang_ky_id"],),
         ).fetchall()
-        return {"goi": dict(goi), "bao_luu": [dict(don) for don in cac_don]}
+        return {"goi": goi, "bao_luu": [dict(don) for don in cac_don]}

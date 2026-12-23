@@ -2,9 +2,12 @@
 Người phụ trách: Phan Đắc Thành.
 """
 
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.schemas.goi_tap import ThongTinDangKy
 
 
 # Quy định dữ liệu họ tên
@@ -51,3 +54,24 @@ class HoSoHoiVien(BaseModel):
     ho_ten: HoTen
     so_dien_thoai: SoDienThoai | None
     trang_thai: TrangThai
+
+
+class GoiDangDung(ThongTinDangKy):
+    """Dùng lại các trường đăng ký gói của Thịnh, bổ sung tên để hiển thị."""
+
+    ten_goi: str
+
+
+class DonBaoLuuTomTat(BaseModel):
+    id: int
+    dang_ky_id: int
+    tu_ngay: date
+    den_ngay: date
+    trang_thai: Literal["cho_duyet", "da_duyet", "tu_choi"]
+
+
+class GoiHienTai(BaseModel):
+    """H06. Gói có thể trống khi hội viên chưa mua hoặc đã hết hạn."""
+
+    goi: GoiDangDung | None
+    bao_luu: list[DonBaoLuuTomTat]
