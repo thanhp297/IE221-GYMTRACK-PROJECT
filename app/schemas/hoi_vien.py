@@ -2,7 +2,7 @@
 Người phụ trách: Phan Đắc Thành.
 """
 
-from datetime import date
+from datetime import date, time
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -75,3 +75,17 @@ class GoiHienTai(BaseModel):
 
     goi: GoiDangDung | None
     bao_luu: list[DonBaoLuuTomTat]
+
+
+class BuoiTap(BaseModel):
+    """C01 và C02. Mỗi lượt chỉ hiển thị mã, ngày và giờ."""
+
+    id: int
+    ngay: date
+    gio: time
+
+
+class ChuyenCan(BaseModel):
+    nam: int
+    thang: int
+    so_buoi: int = Field(ge=0)

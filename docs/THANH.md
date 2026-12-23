@@ -4,14 +4,9 @@
 
 Bạn là nhóm trưởng, phụ trách nhánh `thanh/hoi-vien`. Mục tiêu của phần này là trả lời được ba câu hỏi. Ai đang sử dụng dịch vụ? Người đó có được vào tập hôm nay không? Khi nghỉ được duyệt, ngày hết hạn và thống kê thay đổi thế nào?
 
-> Đây là hướng dẫn triển khai sau khi nhóm duyệt thiết kế. Hiện chỉ kiểm tra được `GET /`. Các API dưới đây chưa hoạt động.
+> Bản làm việc 0.3.0 đã ghép 12 API hội viên. Các bước dưới đây dùng để rà soát. Kết quả nghiệm thu của bản này còn để mở.
 
-## Bắt đầu độc lập
-
-1. Đọc phần `hoi_vien`, `check_in` và `bao_luu` trong thiết kế dữ liệu. Chốt với Thịnh tên trường, ID hồ sơ khác ID tài khoản và trạng thái ban đầu khi đăng ký.
-2. Bắt đầu ở `app/models/hoi_vien.py` và `app/schemas/hoi_vien.py`. Liệt kê trường được xem, trường Member được sửa, trường dành cho Admin. Xác định các trường hợp trống, sai kiểu và thừa khóa.
-3. Phác thảo mô hình đơn bảo lưu và buổi tập. Lập bảng trường hợp kiểm thử theo điều kiện dưới đây. Có thể chuẩn bị yêu cầu trong Postman khi chưa có máy chủ nghiệp vụ, chưa đánh dấu đạt.
-4. Phác thảo sơ đồ lớp từ trách nhiệm dự kiến của hội viên, đăng ký gói, đơn bảo lưu và buổi tập. Sau khi có mã, bổ sung đúng thuộc tính, phương thức và quan hệ thực tế.
+Xem [hướng dẫn bàn giao và sơ đồ lớp](BAN_GIAO.md). Hướng dẫn dùng Collection có sẵn ở đó. Thư mục tests còn có test_hoi_vien.py và test_api_hoi_vien.py.
 
 ## Tệp do Thành phụ trách
 
@@ -51,7 +46,7 @@ Thành còn quản lý [README](../README.md), [phân công](../PHAN_CONG.md), [
 
 Nếu đang chờ phần xác thực, tiếp tục với kiểm thử dữ liệu hồ sơ, kỳ nghỉ và quy tắc theo ngày. Không tự tạo phiên giả ở router. Đề xuất thay đổi lược đồ cho Thịnh trong [DATABASE.md](DATABASE.md).
 
-## 12 API cần xây dựng
+## 12 API hội viên
 
 Cột đầu dẫn đến JSON và lỗi chi tiết. Mọi thao tác Member lấy danh tính từ token. Với CC01, hai trường kỳ nằm trên query string.
 
@@ -83,7 +78,7 @@ Cột đầu dẫn đến JSON và lỗi chi tiết. Mọi thao tác Member lấ
 | Quyết định B03 | Đơn thiếu, đã xử lý, duyệt trễ, từ chối, lỗi khi ghi hạn | 404 khi thiếu đơn, 409 khi duyệt lặp hoặc trễ. Duyệt cộng đủ số ngày một lần, từ chối giữ hạn. Lỗi ghi phải hoàn tác cả hai thay đổi. |
 | Chuyên cần CC01 | Tháng trống, hai tháng liền nhau, giao năm, tháng 13 | Khớp số lượt trong C02 của đúng người và kỳ. Tháng trống có 0 buổi, kỳ sai trả 422. |
 
-## Kịch bản Postman sau khi có API
+## Kịch bản khi thao tác thủ công
 
 1. Tạo Collection GymTrack với `base_url` là `http://127.0.0.1:8000`. Tách thư mục theo nhóm API. Đặt tên yêu cầu theo mã. Dùng biến cục bộ cho `token_admin`, `token_member` và các ID, xóa giá trị riêng khi xuất.
 2. Tạo hai Member bằng T01, đăng nhập riêng bằng T02. Với **Bearer Token**, dùng token Member thứ nhất để sửa H05, rồi đọc H04 của người thứ hai. Thử gọi H01 bằng Member và kiểm tra 403. Dùng Admin để kiểm tra khóa và mở lại qua H03.
@@ -92,7 +87,7 @@ Cột đầu dẫn đến JSON và lỗi chi tiết. Mọi thao tác Member lấ
 5. Dùng bộ dữ liệu thử có kỳ nghỉ đã duyệt bao gồm hôm nay và chưa có check-in hôm nay. Kiểm tra C01 bị chặn. Thử biên đầu, cuối và sau kỳ nghỉ trong kiểm thử cá nhân với dữ liệu tách biệt.
 6. Mỗi yêu cầu cần đối chiếu mã HTTP, trường JSON và trạng thái sau thao tác. Gộp ca của Thịnh, chạy lại theo luồng chung, lưu bằng chứng đã bỏ token và dữ liệu riêng.
 
-## Checklist cá nhân
+## Checklist cá nhân khi nghiệm thu
 
 - [ ] Chốt trường hồ sơ và quyền sửa với Thịnh.
 - [ ] Hoàn thành mô hình, schema và H01–H05.
@@ -119,3 +114,4 @@ Cột đầu dẫn đến JSON và lỗi chi tiết. Mọi thao tác Member lấ
 4. Làm sao ngăn duyệt hai lần và bảo toàn phần gia hạn vừa mua?
 5. Tại sao chuyên cần tháng trước vẫn đọc được sau khi đổi gói?
 6. Trên sơ đồ lớp, thành phần nào xử lý HTTP, thành phần nào giữ quy tắc và thành phần nào cung cấp dữ liệu?
+

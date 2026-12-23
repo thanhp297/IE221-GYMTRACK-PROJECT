@@ -64,7 +64,7 @@ Thành chịu thêm phần tích hợp và tổng hợp báo cáo. Thịnh phụ
 
 ## 7. Người phụ trách từng tệp
 
-Hai bảng dưới đây liệt kê đủ **48 tệp của bộ khung**, gồm 37 tệp Python, một tệp SQL chỉ có ghi chú và 10 tệp hỗ trợ. Mỗi tệp có một người phụ trách chính. Người còn lại góp ý qua Pull Request. Việc phụ trách `__init__.py` chỉ áp dụng cho chính tệp đó.
+Bảng dưới ghi nhận phân công ban đầu. Các tệp bổ sung của Thành gồm tests/test_hoi_vien.py, tests/test_api_hoi_vien.py, tài liệu bàn giao, sơ đồ lớp và Collection. Xem [bàn giao](docs/BAN_GIAO.md). Mỗi tệp có một người phụ trách chính. Người còn lại góp ý qua Pull Request. Việc phụ trách `__init__.py` chỉ áp dụng cho chính tệp đó.
 
 | Tệp nguồn | Phụ trách | Phạm vi |
 |---|---|---|
@@ -114,11 +114,11 @@ Hai bảng dưới đây liệt kê đủ **48 tệp của bộ khung**, gồm 3
 | [API.md](docs/API.md) | Thành | Thịnh đề xuất thay đổi của phần quản trị, hai người cùng chốt. |
 | [DATABASE.md](docs/DATABASE.md) | Thịnh | Thành rà soát mô hình hội viên, lịch sử, bảo lưu. |
 | [THANH.md](docs/THANH.md), [THINH.md](docs/THINH.md) | Thành, Thịnh tương ứng | Mỗi người cập nhật checklist của mình. |
-| [postman/.gitkeep](postman/.gitkeep) và Collection tương lai | Thành | Thịnh cung cấp yêu cầu mẫu và kết quả mong đợi. |
+| [postman/.gitkeep](postman/.gitkeep) và [Collection](postman/GymTrack.postman_collection.json) | Thành | Thịnh cung cấp yêu cầu mẫu và kết quả mong đợi. |
 
 **Tách thống kê** — Thành chỉ sửa cặp `chuyen_can` cho chuyên cần. Thịnh chỉ sửa cặp `thong_ke` cho doanh thu và gói sắp hết hạn. Thành ghép từng router vào `main.py` sau khi chức năng tương ứng đã chạy và được review.
 
-## 8. Danh sách API dự kiến
+## 8. Danh sách API
 
 Mã trong bảng liên kết đến dữ liệu vào, phản hồi và lỗi dự kiến. `GET /` là đường dẫn kiểm tra máy chủ, không tính vào phần nghiệp vụ.
 
@@ -193,15 +193,16 @@ Mã trong bảng liên kết đến dữ liệu vào, phản hồi và lỗi d�
 - Đối chiếu lịch sử với chuyên cần, phiếu thu với doanh thu và gói hiện tại với danh sách sắp hết hạn. Chạy lại được bằng Postman với dữ liệu thử riêng.
 - Mỗi người chỉ rõ trách nhiệm của lớp, router, schema và service trên sơ đồ, giải thích một luồng thành công và một ngoại lệ.
 
-## 13. Checklist đồ án
+## 13. Checklist nghiệm thu đồ án
 
 - [x] Có bộ khung thư mục, cấu hình FastAPI và `GET /`.
 - [x] Có bản dự thảo phân công, hợp đồng API và ERD để nhóm rà soát.
 - [ ] Cả hai phê duyệt thiết kế và quy ước chung.
 - [ ] Thịnh hoàn thành SQLite, tài khoản và phân quyền.
-- [ ] Thành hoàn thành hồ sơ và gói hiện tại.
+- [x] Thành hoàn thành hồ sơ và gói hiện tại (bản 0.2.0).
 - [ ] Thịnh hoàn thành CRUD gói, mua, gia hạn và phiếu thu.
-- [ ] Thành hoàn thành check-in, lịch sử, bảo lưu và chuyên cần.
+- [x] Thành viết mã check-in, lịch sử, bảo lưu và chuyên cần.
+- [ ] Nghiệm thu bản 0.3.0 và ghi kết quả thực tế.
 - [ ] Thịnh hoàn thành doanh thu và danh sách sắp hết hạn.
 - [ ] Mỗi người hoàn thành kiểm thử cá nhân và review phần của bạn cùng nhóm.
 - [ ] Tích hợp, chạy Collection, sửa lỗi và lưu bằng chứng kiểm thử.
@@ -222,3 +223,4 @@ Mã trong bảng liên kết đến dữ liệu vào, phản hồi và lỗi d�
 | Thành | Viết phần hội viên, minh họa OOP và phân tách trách nhiệm, sơ đồ lớp, bằng chứng Postman. Tổng hợp Word và xuất PDF. | Demo hồ sơ, check-in trùng, bảo lưu và số buổi theo tháng. |
 | Thịnh | Viết phần SQLite, xác thực, gói và doanh thu. Cập nhật ERD và tổng hợp slide từ nội dung hai người. | Demo đăng ký, phân quyền, thu tiền, gia hạn và đối chiếu doanh thu. |
 | Cả hai | Kiểm tra tên trường, sơ đồ, ảnh minh họa và kết quả khớp phiên bản nộp. | Nối hai phần bằng cùng một hội viên. Đổi vai đặt câu hỏi về lỗi và tính toàn vẹn dữ liệu. |
+
