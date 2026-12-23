@@ -20,9 +20,3 @@ Mở hai tab, một tab Member và một tab Admin. Mỗi tab giữ phiên riên
 4. **Admin** gia hạn gói rồi duyệt đơn. Hạn mới gồm cả phần gia hạn và ngày bù.
 5. **Admin** mở Báo cáo, đối chiếu doanh thu với hai phiếu.
 6. Hai nút ở đầu nhật ký minh họa lỗi 401 và 403.
-
-## Demo đủ 24 API
-
-Trang **Tất cả API** liệt kê 24 API theo nhóm. Bấm vào từng dòng để sửa đường dẫn, body JSON rồi gọi. ID và mã phiếu được điền sẵn theo lần gọi gần nhất. Số đếm ở đầu trang cộng cả API đã chạy ở trang khác và tab khác. Bấm **Đánh dấu lại từ đầu** trước mỗi buổi demo.
-
-G05 chỉ xóa được gói chưa bán, nên hãy thêm một gói riêng để xóa.

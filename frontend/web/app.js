@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id);
 // Tạo phần tử bằng textContent, nên tên người dùng nhập không thể chèn mã HTML.
 function el(the, thuocTinh = {}, ...con) {
   const nut = Object.assign(document.createElement(the), thuocTinh);
-  nut.append(...con.flat(Infinity).filter((c) => c !== null && c !== undefined));
+  nut.append(...con.flat().filter((c) => c !== null && c !== undefined));
   return nut;
 }
 
@@ -46,31 +46,6 @@ const docPhien = () => JSON.parse(sessionStorage.getItem("phien") || "null");
 function luuPhien(phien) {
   if (phien) sessionStorage.setItem("phien", JSON.stringify(phien));
   else sessionStorage.removeItem("phien");
-}
-
-// --- Tiến độ demo ---
-
-// localStorage dùng chung giữa các tab, nên tab Admin và Member cộng dồn vào một danh sách.
-// Chỉ lưu mã HTTP và các ID vừa gặp, không lưu token hay mật khẩu.
-const docKho = (ten) => JSON.parse(localStorage.getItem(ten) || "{}");
-const ghiKho = (ten, them) =>
-  localStorage.setItem(ten, JSON.stringify({ ...docKho(ten), ...them }));
-
-function ghiTienDo(viec, maHttp, nhan) {
-  const ma = viec.match(/^[A-Z]+\d\d/)?.[0];
-  if (!ma) return;
-  // Đã từng thành công thì giữ dấu, dù lần sau cố tình gọi lỗi.
-  const daGoi = docKho("da-goi");
-  if (!(daGoi[ma] < 400)) ghiKho("da-goi", { [ma]: maHttp });
-  if (maHttp >= 400) return;
-
-  // Nhớ ID mới nhất để điền sẵn cho lần gọi tiếp theo.
-  const dk = nhan.dang_ky;
-  if (ma === "T01") ghiKho("id-moi", { hoiVien: nhan.hoi_vien_id });
-  if (ma === "G03") ghiKho("id-moi", { goi: nhan.id, gia: nhan.gia_vnd });
-  if (ma === "G04") ghiKho("id-moi", { goi: nhan.id, gia: nhan.gia_vnd });
-  if (ma === "B01") ghiKho("id-moi", { don: nhan.id });
-  if (dk) ghiKho("id-moi", { dangKy: dk.dang_ky_id, phieu: nhan.thanh_toan.ma_phieu });
 }
 
 // --- Gọi API và ghi nhật ký ---
@@ -114,7 +89,6 @@ async function goi(viec, phuongThuc, url, gui, token = docPhien()?.token) {
     throw new Error(loi.thong_bao);
   }
   ghiNhatKy(viec, phuongThuc, url, gui, phanHoi.status, nhan);
-  ghiTienDo(viec, phanHoi.status, nhan);
   if (phanHoi.ok) return nhan;
   if (nhan.ma_loi === "CAN_DANG_NHAP" && token) {
     luuPhien(null);
@@ -232,26 +206,10 @@ async function trangDangNhap() {
 
 // --- Trang Admin ---
 
-// Kết quả xem chi tiết gần nhất của H02 và G02.
-let hoiVienXem = null;
-let goiXem = null;
-
-const theChiTiet = (tieuDe, cacDong) => the(tieuDe, el("dl", {},
-  cacDong.map(([ten, giaTri]) => [el("dt", { textContent: ten }), el("dd", {}, giaTri)])));
-
 async function trangHoiVien() {
   const ds = await layHoiVien();
-  const xem = (h) => nutBam("Xem", async () => {
-    hoiVienXem = await goi("H02 · Xem một hội viên", "GET", `/api/hoi-vien/${h.id}`);
-  }, `Đã tải hồ sơ ${h.ho_ten}.`);
-  const x = hoiVienXem;
   return [
     el("h1", { textContent: "Hội viên" }),
-    x && theChiTiet(`Hồ sơ hội viên ${x.id}`, [
-      ["Họ tên", x.ho_ten],
-      ["Điện thoại", x.so_dien_thoai || "Chưa có"],
-      ["Trạng thái", nhanTrangThai(x.trang_thai)],
-    ]),
     el("section", { className: "the" }, bang([
       ["Mã", (h) => String(h.id)],
       ["Họ tên", (h) => h.ho_ten],
@@ -259,16 +217,14 @@ async function trangHoiVien() {
       ["Trạng thái", (h) => nhanTrangThai(h.trang_thai)],
       ["", (h) => {
         const khoa = h.trang_thai === "hoat_dong";
-        return [xem(h), nutBam(khoa ? "Tạm khóa" : "Mở khóa",
-          async () => {
-            hoiVienXem = await goi("H03 · Đổi trạng thái", "PUT", `/api/hoi-vien/${h.id}`, {
-              ho_ten: h.ho_ten,
-              so_dien_thoai: h.so_dien_thoai,
-              trang_thai: khoa ? "tam_khoa" : "hoat_dong",
-            });
-          },
+        return nutBam(khoa ? "Tạm khóa" : "Mở khóa",
+          () => goi("H03 · Đổi trạng thái", "PUT", `/api/hoi-vien/${h.id}`, {
+            ho_ten: h.ho_ten,
+            so_dien_thoai: h.so_dien_thoai,
+            trang_thai: khoa ? "tam_khoa" : "hoat_dong",
+          }),
           khoa ? `Đã tạm khóa ${h.ho_ten}.` : `Đã mở khóa ${h.ho_ten}.`,
-          khoa ? "nguy" : "")];
+          khoa ? "nguy" : "");
       }, "nut"],
     ], ds, "Chưa có hội viên. Đăng xuất rồi đăng ký một tài khoản để thử.")),
   ];
@@ -296,21 +252,11 @@ async function trangGoiTap() {
     });
     return nut;
   };
-  const nutXem = (g) => nutBam("Xem", async () => {
-    goiXem = await goi("G02 · Xem một gói", "GET", `/api/goi-tap/${g.id}`);
-  }, `Đã tải ${g.ten_goi}.`);
-  // Gói vừa sửa hoặc xóa thì không hiện thông tin cũ.
-  const x = ds.some((g) => JSON.stringify(g) === JSON.stringify(goiXem)) ? goiXem : null;
   const huy = el("button", { type: "button", textContent: "Hủy sửa", hidden: !sua });
   huy.addEventListener("click", () => { goiDangSua = null; veTrang(); });
 
   return [
     el("h1", { textContent: "Gói tập" }),
-    x && theChiTiet(`Gói số ${x.id}`, [
-      ["Tên gói", x.ten_goi],
-      ["Số ngày", String(x.so_ngay)],
-      ["Giá", tien(x.gia_vnd)],
-    ]),
     the(sua ? `Sửa ${sua.ten_goi}` : "Thêm gói", bieuMau([
       o("Tên gói", "ten_goi", { value: sua?.ten_goi ?? "" }),
       oSo("Số ngày", "so_ngay", { value: sua?.so_ngay ?? 30, max: 365 }),
@@ -322,7 +268,7 @@ async function trangGoiTap() {
       goiDangSua = null;
     }, sua ? "Đã lưu gói." : "Đã thêm gói.", "ngang")),
     el("section", { className: "the" },
-      bang([...cotGoi, ["", (g) => [nutXem(g), nutSua(g), nutXoa(g)], "nut"]], ds, "Chưa có gói nào.")),
+      bang([...cotGoi, ["", (g) => [nutSua(g), nutXoa(g)], "nut"]], ds, "Chưa có gói nào.")),
   ];
 }
 
@@ -503,156 +449,17 @@ async function trangHoSo() {
   ];
 }
 
-// --- Tất cả API ---
-
-// [mã, tên, quyền, phương thức, đường dẫn, body mẫu]. `n` là các ID vừa dùng gần nhất.
-function danhSachApi(n) {
-  const hv = n.hoiVien ?? 1, g = n.goi ?? 1, dk = n.dangKy ?? 1, don = n.don ?? 1;
-  const gia = n.gia ?? 350000;
-  const kyUrl = `nam=${ky.nam}&thang=${ky.thang}`;
-  const taiKhoan = { ten_dang_nhap: "", mat_khau: "" };
-  const hoSo = { ho_ten: "Nguyễn Ngọc Mai", so_dien_thoai: "0901234567" };
-  const goiMau = { ten_goi: "Gói sinh viên", so_ngay: 30, gia_vnd: gia };
-  const phieu = () => ({ ma_phieu: maPhieuMoi(), so_tien_vnd: gia });
-  return {
-    "Tài khoản": [
-      ["T01", "Đăng ký", "Công khai", "POST", "/api/dang-ky", { ...taiKhoan, ho_ten: "Nguyễn Ngọc Mai" }],
-      ["T02", "Đăng nhập", "Công khai", "POST", "/api/dang-nhap", taiKhoan],
-    ],
-    "Hội viên": [
-      ["H01", "Danh sách hội viên", "Admin", "GET", "/api/hoi-vien"],
-      ["H02", "Xem một hội viên", "Admin", "GET", `/api/hoi-vien/${hv}`],
-      ["H03", "Sửa hồ sơ và trạng thái", "Admin", "PUT", `/api/hoi-vien/${hv}`, { ...hoSo, trang_thai: "hoat_dong" }],
-      ["H04", "Hồ sơ của tôi", "Member", "GET", "/api/toi"],
-      ["H05", "Sửa hồ sơ của tôi", "Member", "PUT", "/api/toi", hoSo],
-      ["H06", "Gói hiện tại và đơn bảo lưu", "Member", "GET", "/api/toi/goi-tap"],
-    ],
-    "Gói tập": [
-      ["G01", "Danh mục gói", "Công khai", "GET", "/api/goi-tap"],
-      ["G02", "Xem một gói", "Công khai", "GET", `/api/goi-tap/${g}`],
-      ["G03", "Thêm gói", "Admin", "POST", "/api/goi-tap", goiMau],
-      ["G04", "Sửa gói", "Admin", "PUT", `/api/goi-tap/${g}`, goiMau],
-      ["G05", "Xóa gói chưa bán", "Admin", "DELETE", `/api/goi-tap/${g}`],
-    ],
-    "Thu tiền": [
-      ["D01", "Bán gói", "Admin", "POST", "/api/dang-ky-goi", { hoi_vien_id: hv, goi_tap_id: g, ...phieu() }],
-      ["D02", "Gia hạn", "Admin", "POST", `/api/dang-ky-goi/${dk}/gia-han`, phieu()],
-      ["D03", "Tra phiếu thu", "Admin", "GET", `/api/thanh-toan/${n.phieu ?? "PT-001"}`],
-    ],
-    "Check-in và chuyên cần": [
-      ["C01", "Check-in", "Member", "POST", "/api/check-in"],
-      ["C02", "Lịch sử tập", "Member", "GET", "/api/check-in"],
-      ["CC01", "Chuyên cần theo tháng", "Member", "GET", `/api/thong-ke/chuyen-can?${kyUrl}`],
-    ],
-    "Bảo lưu": [
-      ["B01", "Gửi đơn", "Member", "POST", "/api/bao-luu", { tu_ngay: ngayVN(1), so_ngay: 3 }],
-      ["B02", "Danh sách đơn", "Admin", "GET", "/api/bao-luu"],
-      ["B03", "Duyệt hoặc từ chối", "Admin", "PUT", `/api/bao-luu/${don}`, { dong_y: true }],
-    ],
-    "Báo cáo": [
-      ["K01", "Doanh thu theo tháng", "Admin", "GET", `/api/thong-ke/doanh-thu?${kyUrl}`],
-      ["K02", "Sắp hết hạn", "Admin", "GET", "/api/thong-ke/sap-het-han?so_ngay=30"],
-    ],
-  };
-}
-
-function trangTatCaApi() {
-  const tienDo = el("p", { className: "lon" });
-  const dauMuc = {};
-
-  function veTienDo() {
-    const daGoi = docKho("da-goi");
-    const xong = Object.keys(dauMuc).filter((ma) => daGoi[ma] < 400).length;
-    tienDo.textContent = `${xong}/${Object.keys(dauMuc).length}`;
-    for (const [ma, dau] of Object.entries(dauMuc)) {
-      const kq = daGoi[ma];
-      dau.textContent = !kq ? "Chưa gọi" : kq < 400 ? `Đã chạy, ${kq}` : `Mới gặp lỗi ${kq}`;
-      dau.style.setProperty("--mau", `var(${!kq ? "--vien" : kq < 400 ? "--la" : "--do"})`);
-    }
-  }
-
-  // Mẫu được tạo lúc mở mục, để luôn dùng ID mới nhất.
-  function mucApi([ma, ten, quyen, phuongThuc, url]) {
-    dauMuc[ma] = el("span", { className: "nhan" });
-    const cho = el("div", { className: "goi-api" });
-    const muc = el("details", { className: "muc-api" },
-      el("summary", {},
-        el("strong", { textContent: ma }),
-        el("span", {}, ten, el("span", { className: "duong-dan", textContent: `${phuongThuc} ${url.split("?")[0]}` })),
-        el("span", { className: "mo", textContent: quyen }),
-        dauMuc[ma]),
-      cho);
-    muc.addEventListener("toggle", () => {
-      if (!muc.open) return;
-      const [, , , , urlMau, mau] = Object.values(danhSachApi(docKho("id-moi"))).flat().find((a) => a[0] === ma);
-      const oUrl = o("Đường dẫn", "url", { value: urlMau, pattern: "/api/.*" });
-      const oBody = mau && el("label", {}, "Body JSON",
-        el("textarea", { name: "body", rows: Object.keys(mau).length + 2, spellcheck: false,
-          value: JSON.stringify(mau, null, 2) }));
-      const nut = el("button", { className: "chinh", textContent: `Gọi ${ma}` });
-      const form = el("form", {}, oUrl, oBody, nut);
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const d = Object.fromEntries(new FormData(form));
-        let gui;
-        try {
-          gui = d.body === undefined ? undefined : JSON.parse(d.body);
-        } catch {
-          thongBao("Body chưa đúng cú pháp JSON.", true);
-          return;
-        }
-        nut.disabled = true;
-        try {
-          const kq = await goi(`${ma} · ${ten}`, phuongThuc, d.url, gui, ["T01", "T02"].includes(ma) ? null : undefined);
-          thongBao(`${ma} thành công. Xem JSON ở nhật ký.`);
-          if (ma === "T02") {
-            // Token cũ của tài khoản này vừa bị thay, nên chuyển sang phiên mới.
-            luuPhien({ token: kq.access_token, vaiTro: kq.vai_tro, ten: gui.ten_dang_nhap });
-            await veTrang();
-          }
-        } catch (loi) {
-          thongBao(loi.message, true);
-        } finally {
-          nut.disabled = false;
-          veTienDo();
-        }
-      });
-      cho.replaceChildren(form);
-    });
-    return muc;
-  }
-
-  const nhom = Object.entries(danhSachApi(docKho("id-moi"))).map(([ten, cacApi]) => the(ten, cacApi.map(mucApi)));
-  const lamLai = el("button", { type: "button", textContent: "Đánh dấu lại từ đầu" });
-  lamLai.addEventListener("click", () => {
-    // Bỏ cả ID đã nhớ, vì chúng không còn đúng sau khi xóa tệp dữ liệu demo.
-    localStorage.removeItem("da-goi");
-    localStorage.removeItem("id-moi");
-    veTrang();
-  });
-  veTienDo();
-  return [
-    el("h1", { textContent: "Tất cả API" }),
-    el("section", { className: "the" }, tienDo,
-      chuMo("API đã chạy thành công, tính cả khi dùng các trang khác và tab khác. Mỗi API dùng quyền của tài khoản đang đăng nhập, sai vai trò sẽ nhận 403."),
-      lamLai),
-    ...nhom,
-  ];
-}
-
 // --- Điều hướng ---
 
 const MENU = {
-  khach: { "Đăng nhập": trangDangNhap, "Tất cả API": trangTatCaApi },
   admin: {
     "Hội viên": trangHoiVien,
     "Gói tập": trangGoiTap,
     "Thu tiền": trangThuTien,
     "Đơn bảo lưu": trangDuyetDon,
     "Báo cáo": trangBaoCao,
-    "Tất cả API": trangTatCaApi,
   },
-  member: { "Tập luyện": trangTapLuyen, "Hồ sơ": trangHoSo, "Tất cả API": trangTatCaApi },
+  member: { "Tập luyện": trangTapLuyen, "Hồ sơ": trangHoSo },
 };
 
 let trang = null;
@@ -661,8 +468,8 @@ let luotVe = 0;
 async function veTrang() {
   const luot = ++luotVe;
   const phien = docPhien();
-  const menu = MENU[phien?.vaiTro ?? "khach"];
-  if (!menu[trang]) trang = Object.keys(menu)[0];
+  const menu = phien ? MENU[phien.vaiTro] : {};
+  if (phien && !menu[trang]) trang = Object.keys(menu)[0];
 
   $("menu").replaceChildren(...Object.keys(menu).map((ten) => {
     const nut = el("button", { type: "button", textContent: ten });
@@ -678,7 +485,7 @@ async function veTrang() {
 
   let noiDung;
   try {
-    noiDung = await menu[trang]();
+    noiDung = await (phien ? menu[trang] : trangDangNhap)();
   } catch (loi) {
     const thuLai = el("button", { type: "button", textContent: "Tải lại" });
     thuLai.addEventListener("click", veTrang);

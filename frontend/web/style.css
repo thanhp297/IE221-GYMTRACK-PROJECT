@@ -55,7 +55,7 @@ form { display: grid; gap: 12px; }
 form + .cuon, form + .mo { margin-top: 16px; }
 form.ngang { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
 label { display: grid; gap: 4px; font-size: 14px; color: var(--mo); }
-input, select, textarea {
+input, select {
   width: 100%;
   min-height: 40px;
   padding: 7px 10px;
@@ -96,19 +96,6 @@ td.nut button { min-height: 34px; padding: 4px 10px; margin-left: 6px; }
 
 .nhan { display: inline-block; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .nhan::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--mau); }
-
-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 0; }
-dt { color: var(--mo); }
-dd { margin: 0; overflow-wrap: anywhere; }
-
-/* Tất cả API */
-textarea { font: 14px/1.5 Consolas, monospace; resize: vertical; }
-.muc-api { border-top: 1px solid var(--vien); }
-.muc-api summary { display: grid; grid-template-columns: 48px minmax(0, 1fr) 84px 140px; gap: 4px 12px; align-items: center; padding: 10px 0; cursor: pointer; list-style: none; }
-.muc-api summary::-webkit-details-marker { display: none; }
-.muc-api summary:hover strong { color: var(--duong); }
-.duong-dan { display: block; font: 13px/1.5 Consolas, monospace; color: var(--mo); overflow-wrap: anywhere; }
-.goi-api { padding: 4px 0 20px; }
 
 /* Nhật ký API */
 aside {
@@ -161,8 +148,6 @@ aside button:hover { border-color: #fff; }
   body { grid-template-columns: minmax(0, 1fr); }
   aside { position: static; height: auto; max-height: 70vh; }
   main { padding: 20px 16px; }
-  .muc-api summary { grid-template-columns: 48px minmax(0, 1fr) 140px; }
-  .muc-api summary .mo { display: none; }
   header { padding: 12px 16px; }
   #thong-bao { left: 16px; }
 }
