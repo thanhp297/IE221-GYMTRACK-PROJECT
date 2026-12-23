@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GymTrack</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="ung-dung">
+    <header>
+      <strong class="ten">GymTrack</strong>
+      <nav id="menu" aria-label="Chức năng"></nav>
+      <div id="tai-khoan"></div>
+    </header>
+    <main id="noi-dung"></main>
+  </div>
+  <aside aria-label="Nhật ký API">
+    <div class="dau-nhat-ky">
+      <h2>Nhật ký API</h2>
+      <button id="xoa-nhat-ky" type="button">Xóa</button>
+    </div>
+    <div class="thu-loi">
+      <button id="thu-401" type="button">Thử gọi thiếu token</button>
+      <button id="thu-403" type="button" hidden>Thử gọi sai vai trò</button>
+    </div>
+    <ol id="nhat-ky"></ol>
+  </aside>
+  <div id="thong-bao" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
