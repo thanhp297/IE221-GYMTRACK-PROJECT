@@ -4,7 +4,7 @@
 
 Bạn phụ trách nhánh `thinh/quan-tri`. Mục tiêu là cung cấp kết nối và danh tính cho hai nhánh, bảo đảm mỗi lần bán hoặc gia hạn có chứng từ tương ứng và báo cáo phản ánh đúng số tiền đã thu.
 
-> SQLite, phân quyền và 12 API quản trị đã có mã và kiểm thử riêng. Các API chỉ gọi được từ máy chủ sau khi Thành ghép router vào `app/main.py`, xem [phần bàn giao](#bàn-giao-cho-thành).
+> SQLite, phân quyền và 12 API quản trị đã có mã, kiểm thử riêng và đã được ghép vào `app/main.py`. Cách dùng lại các hàm chung nằm ở [phần bàn giao](#bàn-giao-cho-thành).
 
 ## Bắt đầu độc lập
 
