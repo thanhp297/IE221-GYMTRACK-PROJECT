@@ -1,10 +1,10 @@
 # Thiết kế dữ liệu GymTrack
 
-> **Bản đề xuất cho 7 bảng SQLite.** Chưa tạo bảng, kết nối hoặc dữ liệu mẫu. [Lược đồ](../app/database/schema.sql) hiện chỉ có ghi chú. Thịnh phụ trách SQLite, khóa, ràng buộc và ERD. Thành rà soát các quy tắc hội viên, check-in và bảo lưu.
+> **Đã triển khai 7 bảng SQLite** trong [lược đồ](../app/database/schema.sql). Chưa có dữ liệu mẫu. Thịnh phụ trách SQLite, khóa, ràng buộc và ERD. Thành rà soát các quy tắc hội viên, check-in và bảo lưu.
 
 [Hợp đồng API](API.md) · [Phân công](../PHAN_CONG.md) · [Trang chủ](../README.md)
 
-## Sơ đồ quan hệ dự kiến
+## Sơ đồ quan hệ
 
 ```mermaid
 erDiagram
@@ -179,6 +179,15 @@ Lưu yêu cầu nghỉ và quyết định của Admin theo từng đăng ký. *
 | `trang_thai` | TEXT | — | Mặc định `cho_duyet`, chỉ được chuyển một lần sang `da_duyet` hoặc `tu_choi`. |
 
 Kỳ nghỉ nằm trong hạn gói lúc gửi. Mỗi đăng ký chỉ có tối đa một đơn chờ hoặc đã duyệt, dù có gia hạn. Có thể gửi lại sau khi bị từ chối. Duyệt trước ngày nghỉ, cộng số ngày nghỉ đúng một lần. Từ chối giữ hạn cũ.
+
+## Ràng buộc nằm ở đâu
+
+| Nơi kiểm tra | Nội dung |
+|---|---|
+| `schema.sql` | Kiểu, định dạng, khoảng giá trị, khóa ngoại, tính duy nhất. Chỉ mục `uq_bao_luu_con_hieu_luc` giữ tối đa một đơn chờ hoặc đã duyệt cho mỗi đăng ký. |
+| Service, trong `giao_dich` | Điều kiện nhiều bảng: hội viên hoạt động, các khoảng đăng ký không chồng nhau, tiền khớp giá, Member có đúng một hồ sơ. |
+
+`giao_dich` dùng `BEGIN IMMEDIATE`, nên hai yêu cầu ghi chạy lần lượt và bước kiểm tra luôn thấy dữ liệu mới nhất.
 
 ## Các điểm hai người cần kiểm tra cùng nhau
 
