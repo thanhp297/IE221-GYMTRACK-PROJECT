@@ -1,6 +1,6 @@
 # Hợp đồng API GymTrack
 
-> **Dự kiến, chưa triển khai.** Cả 24 API dưới đây chỉ là thiết kế. Hiện có duy nhất `GET /` để kiểm tra máy chủ. Các mẫu JSON mô tả dữ liệu mong đợi, không phải kết quả chạy thử.
+> Bản 0.3.0 · 24 thao tác nghiệp vụ. Các mẫu JSON mô tả kết quả mong đợi. Xem [bàn giao](BAN_GIAO.md) để chạy Collection trong giai đoạn nghiệm thu.
 
 [Trang chủ](../README.md) · [Phân công](../PHAN_CONG.md) · [Dữ liệu và ERD](DATABASE.md) · [Thành](THANH.md) · [Thịnh](THINH.md)
 
@@ -9,10 +9,10 @@
 - Dùng `http://127.0.0.1:8000` làm `base_url` trong Postman. Ghép trực tiếp với đường dẫn bắt đầu bằng `/api`. Khi có body, chọn **raw → JSON** và gửi `Content-Type: application/json`.
 - Với yêu cầu không có body, ví dụ JSON mô tả `path`, `query` và `body` để tiện chuyển sang Postman. Chọn **Body → none**, điền tham số trên URL đúng như dòng ví dụ. Không gửi đối tượng mô tả hoặc giá trị `null` làm nội dung HTTP.
 - Dùng Bearer token cho mọi API có vai trò. Gửi `Authorization: Bearer {{token_member}}` hoặc `Authorization: Bearer {{token_admin}}`. Hai vai trò dùng đường dẫn riêng. ID cá nhân lấy từ phiên, người gọi không tự chọn.
-- Các ví dụ độc lập. Dùng ID, ngày và giá thật của lượt thử khi liên kết các bước. Các mốc trong JSON chỉ là dữ liệu minh họa. Biến `{{mat_khau_thu}}` cần giá trị cục bộ trước khi gửi.
-- Sau khi lập trình, đối chiếu từng mục với OpenAPI tại `/openapi.json` và yêu cầu Postman. Cả hai duyệt thay đổi hợp đồng trước khi sửa các phần phụ thuộc.
+- Các ví dụ độc lập. Dùng ID, ngày và giá thật của lượt thử khi liên kết các bước. Các mốc trong JSON chỉ là dữ liệu minh họa. Collection tự tạo mật khẩu Member tạm. Chỉ đặt mat_khau_admin trong môi trường cá nhân.
+- Khi nghiệm thu, đối chiếu từng mục với OpenAPI tại `/openapi.json` và yêu cầu Postman. Cả hai duyệt thay đổi hợp đồng trước khi sửa các phần phụ thuộc.
 
-## Quy ước dữ liệu dự kiến
+## Quy ước dữ liệu
 
 | Dữ liệu | Quy ước chung |
 |---|---|
@@ -36,7 +36,7 @@ Mọi API cần phiên đều có thể trả `401` nếu thiếu token, token s
 | 422 | Dữ liệu không hợp lệ | `{"ma_loi":"SAI_DU_LIEU","thong_bao":"Tháng phải từ 1 đến 12."}` |
 | 500 | Lỗi ngoài dự kiến | `{"ma_loi":"LOI_HE_THONG","thong_bao":"Không thể xử lý yêu cầu."}` |
 
-Đây là định dạng nhóm dự kiến dùng khi bổ sung xử lý ngoại lệ. Không đưa mật khẩu, token hay chi tiết SQL vào phản hồi lỗi. Khi lỗi ghi dữ liệu, hoàn tác các thay đổi liên quan. Không tự gửi lại yêu cầu thu tiền với mã mới khi chưa đối chiếu D03.
+Đây là định dạng lỗi chung của ứng dụng. Không đưa mật khẩu, token hay chi tiết SQL vào phản hồi lỗi. Khi lỗi ghi dữ liệu, hoàn tác các thay đổi liên quan. Không tự gửi lại yêu cầu thu tiền với mã mới khi chưa đối chiếu D03.
 
 ## Tra cứu theo nhóm
 
@@ -673,3 +673,4 @@ Lấy gói hết hạn từ hôm nay đến hết ngày thứ N sau hôm nay, g�
 ```
 
 **Lỗi** — 422 thiếu `so_ngay` hoặc nằm ngoài 0–30.
+
